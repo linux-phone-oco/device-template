@@ -1,1 +1,6 @@
 .oco/
+*.log
+# out of git: the lab machine's images, tools and packages, reached by links here
+build/
+# the phone's reports stay on the lab machine
+tests/results/

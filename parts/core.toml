@@ -1,0 +1,5 @@
+#:schema https://raw.githubusercontent.com/linux-phone-oco/lab-tools/osfact-v0.61.2/osfact/schema/part.schema.json
+for = "the phone's base kernel config: what every image of the device needs beyond [boot]"
+
+[kernel]
+config = ["kernel/phone.config"]

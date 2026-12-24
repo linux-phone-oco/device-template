@@ -1,48 +1,136 @@
-#:schema https://raw.githubusercontent.com/linux-phone-oco/lab-tools/lpoco-lab-v0.53.2/manifest/device.schema.json
+#:schema https://raw.githubusercontent.com/linux-phone-oco/lab-tools/lpoco-lab-v0.65.8/manifest/device.schema.json
 # ^ the lpoco-lab release this file follows: editors complete and check from its schema, CI reads the file with that release.
 #   Move it to a newer release with the new release's tag in the URL (the newest is checked too).
-# This phone's manifest - the only file a new phone's lab needs to say. Every tool reads it:
-# lpoco lab (linux-phone-oco/lab-tools) finds it like cargo finds Cargo.toml, or by --device.
+# This phone as facts, and the flow's state: N (the default), N-1 and the candidate. Every tool reads it: lpoco-lab
+# (linux-phone-oco/lab-tools), osfact, image-install and the procedures. Unknown keys are refused.
 # Secrets and what is learned at run time stay outside the repository:
-#   ~/.config/devlab/CODENAME/   the phone user's password (mode 600), Wi-Fi name and password
-#   ~/.local/state/devlab/CODENAME/   the Wi-Fi address once learned, results kept by the lab
-# Replace every value marked CHANGE; delete what does not apply. Unknown fields are refused.
+#   ~/.config/devlab/CODENAME/        the phone user's password (mode 600), Wi-Fi name and password
+#   ~/.local/state/devlab/CODENAME/   the Wi-Fi address once learned, the reports the lab keeps
+# Fill every value marked CHANGE. A line that starts "#> " is a table a new phone does not have yet, written as it will
+# look: take the "#> " off when it is so. CI reads the file both ways (make made-lab). The labs that do this today:
+# linux-phone-oco/google-walleye-lab and surya-lab.
 
 [device]
-codename = "vendor-codename"       # CHANGE: the postmarketOS codename, as in pmaports' device-vendor-codename
+codename = "vendor-codename"       # CHANGE: VENDOR-CODENAME, as the lab is named (pmaports' device-vendor-codename)
+arch = "aarch64"
 
+# the system on the phone today, until the default starts from storage
 [connection]
-user = "user"                      # the phone's user
-addresses = ["172.16.42.1"]        # USB networking first (postmarketOS' default); the Wi-Fi address is learned
-
-[provision]
-packages = "provision/packages.txt"   # installed on a freshly flashed phone: lpoco lab provision now
+user = "user"
+addresses = ["172.16.42.1"]        # USB networking first; the Wi-Fi address is learned
 
 [fastboot]
-# The phone as fastboot knows it: every fastboot call lpoco lab makes names this serial (a lab may hold two
-# phones in fastboot). lpoco lab flash writes only where writes = true - say it only by a recorded decision.
 serial = ""                        # CHANGE: as `fastboot devices` lists it
-writes = false                     # lpoco lab fastboot boot now BOOT.IMG boots from memory without writing
+writes = false                     # nothing is written over fastboot until a recorded decision says so
+# Never written by any step: the boot chain, the partition table's layout, calibration and radio partitions (persist,
+# modemst1, modemst2, fsg, fsc and their likes, by partition label). google-walleye-lab holds the A/B stems of its boot
+# chain in boot-chain.toml, which its flash tests read; the other partitions no file holds yet.
 
-[flash]
-# How an image goes onto this phone (lpoco lab flash now IMAGE BOOTLOADER). The defaults suit an A-only
-# phone flashed over fastboot with the image on userdata; say what differs.
-sector_size = 4096                 # CHANGE: the storage's sector size (UFS: 4096, eMMC: 512)
-dtb = ""                           # CHANGE: where the device tree lives in the image, e.g. "esp:dtbs/qcom/SOC-VENDOR-CODENAME.dtb"
-mask = []                          # services masked in the image - each with its reason beside it
-enable = ["sshd.service"]          # the image disables sshd by preset; the lab must reach the phone
-
-# What the phone's own health suite expects of it (lpoco lab suite put now). The phone checks itself 120 s
-# after every boot; every change lpoco lab makes ends with that report. Say only facts about the hardware.
+# What the phone's health is measured against, written into the root as health.env (the part lab/health). Say only
+# facts about the hardware. A part that brings a processor or a sound card adds what it expects and leaves `absent`.
 [health]
-sound_cards = []                   # names as /proc/asound/cards shows them, e.g. ["POCO X3"]
 checks = "tests/health"            # this phone's own checks, beside the generic ones
-absent = []                        # parts this phone does not have: wifi, modem, bluetooth, nfc, fingerprint,
-                                   #   camera, jack, display, touchscreen, haptics, sensors, usb-otg
-gaps = []                          # components never working yet (docs component ids): measured, not ill health
+composed_kernel_mark = "-proven-"  # the release of the one kernel ends -proven-N: composed-base holds the root to it
+absent = []                        # parts this phone lacks, or that no part of the root brings yet: wifi, modem,
+                                   #   bluetooth, nfc, fingerprint, camera, jack, display, touchscreen, sensors, usb-otg
+gaps = []                          # never working yet (docs component ids): measured, not ill health
+sound_cards = []                   # names as /proc/asound/cards shows them
 known_failed_units = []            # units known to fail here, each with its reason beside it
 known_warnings = []                # boot warnings (file:line) known here, each with its reason
+#> battery_floor_mv = 3700         # below it no run that changes the phone starts
+#> battery_source = "fastboot-getvar"
 
 [health.remoteprocs]               # signal processors that must run, and the component resting on each
-# adsp = "audio-speaker"
-# modem = "modem-data"
+
+# paths that must never be read on the phone (reading them can hang it), each with why
+#> [[hazard]]
+#> path = "/sys/kernel/debug/gpio"
+#> why = "reading it hangs this phone: say when it did"
+
+# The kernel: the tag of the proven list (kernel/topics.toml [lists.proven], assembled by rhizoid).
+[layer]
+name = "vendor-codename"           # CHANGE: the packages' stem
+
+[layer.kernel]
+tree = "https://github.com/linux-phone-oco/linux"
+tag = "int/vendor-codename/proven/BASE/1"   # CHANGE
+config = "kernel/phone.config"     # fragments over arm64 defconfig
+dtbs = []                          # CHANGE: e.g. "qcom/sm7150-xiaomi-surya-huaxing.dtb"
+
+# The proven composition: the parts an image takes, each with the run that proved it here (`run`). A part with no run
+# is unproven, and a candidate has at most one. Parts of lab-tools are named, never copied; the phone's own are in parts/.
+[[composition]]
+distribution = "debian"
+
+[[composition.part]]
+name = "core"                      # parts/core.toml
+
+[[composition.part]]
+name = "health/suite"              # lab-tools: the health check, run once after every boot
+
+[[composition.part]]
+name = "health/awake"              # lab-tools: the phone stays awake while it is tested
+
+#> [[composition.part]]
+#> name = "lab/usb-access"         # this lab's own values of the lab machine's way in (parts/lab/usb-access.toml)
+#> run = "YYYYMMDD-HHMMSS"         # the run that proved it: said once a run has
+#> [[composition.part]]
+#> name = "lab/health"             # this lab's health.env and own checks: the lab writes parts/lab/health.toml and a
+#>                                 # test that holds them equal to [health] and tests/health/
+
+# Debian has no lpoco-health package: the root takes lab-tools' release .deb, as a file of the lab held by sha256
+# (lab-tools health/README.md). The other .deb files a part names go here too.
+#> [package_files]
+#> dir = "build/packages"           # a link, out of git, to where the files are on the lab machine
+#> [package_files.debian.lpoco-health]
+#> file = "lpoco-health_0.65.8_arm64.deb"
+#> sha256 = "0000000000000000000000000000000000000000000000000000000000000000"
+#> may_be_passed_on = true
+
+# The header of the images osfact packs, read off the phone's own boot image (`lpoco bringup image info`).
+#> [boot]
+#> header_version = 0              # CHANGE
+#> base = 0x0
+#> kernel_offset = 0x8000
+#> ramdisk_offset = 0x1000000
+#> tags_offset = 0x100
+#> pagesize = 4096
+#> cmdline = "clk_ignore_unused panic=5 sysctl.kernel.panic_on_rcu_stall=1 ignore_loglevel"
+#> back_wait = 240                 # seconds the way back waits for the phone
+
+# The flow's state: N is the default (the newest proven composition), N-1 the one before it, kept on the lab machine to
+# go back to, and the candidate N+1 is N plus ONE change (unproven_part). Each is an image by the sha256 of its files.
+# A new lab has none; the first pack declares the first candidate.
+[images]
+dir = "build/images"               # a link, out of git, to where the images are on the lab machine
+#> [images.proven-1]               # N-1
+#> path = "proven-1/boot.img"
+#> sha256 = "1111111111111111111111111111111111111111111111111111111111111111"
+#> root_sha256 = "1111111111111111111111111111111111111111111111111111111111111111"
+#> kernel_tag = "int/vendor-codename/proven/BASE/1"
+#> [images.proven-2]               # N: the default
+#> path = "proven-2/boot.img"
+#> sha256 = "2222222222222222222222222222222222222222222222222222222222222222"
+#> root_sha256 = "2222222222222222222222222222222222222222222222222222222222222222"
+#> kernel_tag = "int/vendor-codename/proven/BASE/1"
+#> [images.proven-3]               # the candidate: N plus one part, not yet proven
+#> path = "proven-3/boot.img"
+#> sha256 = "3333333333333333333333333333333333333333333333333333333333333333"
+#> root_sha256 = "3333333333333333333333333333333333333333333333333333333333333333"
+#> kernel_tag = "int/vendor-codename/proven/BASE/1"
+#> unproven_part = "sound"
+
+# Where the default lives on storage: written by the flow's write step only, and read back. The root is read-only under
+# a tmpfs overlay: nothing survives a restart.
+#> [install.partition_root]
+#> partition = "system_{other}"    # the slot the phone is not on; a phone with one slot cannot say its place here yet
+#> path = "/mm"
+#> overlay_size_mib = 400
+#> command = "/sbin/init"
+#> check = "test -e /sbin/init"
+#> check_wait = 180
+#> [install.lease.proven-3]        # the candidate's lease: the watchdog is held only while the lab machine renews it
+#> path = "/run/vendor-codename/lease"
+#> reach = 90
+#> period = 30
+#> hard_limit = 4500

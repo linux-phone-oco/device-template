@@ -9,9 +9,11 @@ Principles of linux-phone-oco, cited and never restated ([`tad q principles`](ht
   and, if it is new for every phone, into lpoco lab's manifest model (linux-phone-oco/lab-tools).
 - **Reach the phone through lpoco lab** (`lpoco lab phone sh|root` with the commands on standard input, or the
   `lpoco lab mcp` tools) - never by hand-written ssh with nested quoting.
-- **Keep the phone known-working.** A test kernel is a second boot entry tried once by boot counting,
-  falling back to stock by itself; never the initramfs debug shell on an unattended try. Every change
-  ends with the phone's health report - read it.
+- **The default is the newest proven composition; a candidate is that plus one change** (docs decisions
+  2026-12-23-the-default-is-the-newest-proven-composition and 2026-12-23-the-gate-to-the-first-write-is-quality). A
+  candidate is tried from memory, which writes and marks nothing; a run that does not come up falls back by itself; the
+  boot chain, partition table, calibration and radio partitions are never written. Every change ends
+  with the phone's health report - read it.
 - **Measured, not claimed** ([principle](https://github.com/linux-phone-oco/docs/blob/main/docs/concepts.md#measured-not-claimed)): a check that cannot measure says `skip`
   and why; a part never working yet is a `gap` in `[health]`.
 - **Before a test a person must witness** (listening, looking), say what to expect and what to check,

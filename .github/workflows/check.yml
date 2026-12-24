@@ -12,18 +12,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: syntax and shellcheck (errors)
-        run: |
-          set -e
-          git ls-files -z '*.sh' | xargs -0 -r -n1 sh -n
-          git ls-files -z '*.sh' | xargs -0 -r shellcheck -S error -s sh
-          echo "checked: $(git ls-files '*.sh' | wc -l) scripts"
+        run: make check-shell
   device-toml:
     name: device.toml is read by its pinned lpoco-lab and the newest
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       # the script's own proof against a stand-in release, then the real check: the release pinned on the first line, and the newest
-      - run: sh tests/ci/check-device-toml.sh
-      - run: sh bin/check-device-toml.sh
+      - run: make check-device
+        env:
+          GH_TOKEN: ${{ github.token }}
+  layout:
+    name: every folder has its README and its line in the Map
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make layout
+  stand-ins:
+    name: tracked text holds only stand-ins
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make tidy
+  made-lab:
+    name: a lab made from this template passes its own checks
+    # the template only: a lab made from it has its own facts and needs no stand-in of itself
+    if: github.event.repository.is_template
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: tad, from its pinned release
+        run: TAD_DEST="$HOME/.local/bin" ./bin/install-tad.sh && echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: make made-lab
         env:
           GH_TOKEN: ${{ github.token }}
