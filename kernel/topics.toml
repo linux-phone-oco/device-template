@@ -1,0 +1,13 @@
+#:schema https://raw.githubusercontent.com/git-rhizoid/rhizoid/v0.6.2/schema/rhizoid.lists.schema.json
+# This phone's kernels: lists for `rhizoid assemble` (docs decision 2026-11-23-structure-kernel-topics-and-integration).
+# Each list is a base and topic branches of linux-phone-oco/linux, merged in this order into a tag int/NAME/LIST/BASE/N.
+# [lists.proven] holds only what a run has proven; a candidate is one list of its own with the one topic it adds.
+
+name = "vendor-codename"   # CHANGE
+tag = "int/{name}/{list}/{base}/{n}"
+branches = ["topic/ITEM", "backport/ITEM/BASE", "archive/ITEM"]
+
+# proven/1 is the base alone: what no check has measured is not proven.
+[lists.proven]
+base = "CHANGE"            # a commit or tag the phone's tree stands on
+entries = []

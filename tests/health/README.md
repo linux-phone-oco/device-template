@@ -1,19 +1,20 @@
 # This phone's own health checks
 
-The generic checks come with lpoco lab (linux-phone-oco/lab-tools, `health/suite/checks/`): storage, kernel,
-signal processors, sound cards, Wi-Fi, modem, Bluetooth, display and input, the other parts, the shell's
-sound. Put here only what is this phone's own - its amplifier, its quirk - as small POSIX shell files:
+The generic checks come with lab-tools' part `health/suite` (the package lpoco-health: storage, kernel, signal
+processors, sound, radios, display and input). Put here only what is this phone's own - its amplifier, its quirk - as
+small POSIX shell files:
 
     base/NAME.sh    the hardware and the system, no graphical shell in the way
     shell/NAME.sh   what a graphical shell adds on top
 
-Each check sources the suite's words and prints a line per test, `pass|fail|skip TEST COMPONENT detail`
-(COMPONENT: a linux-phone-oco/docs component id). A skip says what could not be measured and why.
+Each prints one line per test, `pass|fail|skip TEST COMPONENT detail` (COMPONENT: a linux-phone-oco/docs component id),
+through the suite's words; a skip says what could not be measured and why. Captured text of a phone is what a check is
+tested on, never typed stand-ins.
 
 ```sh
-# the speaker amplifier answers on its bus
-. /usr/lib/devlab/health/lib.sh
-check amp-present audio-speaker "$(i2cget -f -y 9 0x4c 0x00 >/dev/null 2>&1 && echo true)" "amplifier at 9-004c"
+. "${LPOCO_HEALTH_LIB:-/usr/lib/lpoco-health/lib.sh}"
+check amp-present audio-speaker "$([ -d /sys/bus/i2c/devices/9-004c ] && echo true)" "amplifier at 9-004c"
 ```
 
-`lpoco lab suite put now --runner FILE` carries them to the phone; `lpoco lab suite run` runs everything now.
+The lab writes a part of its own, `parts/lab/health.toml`, that carries them into the root with device.toml `[health]`
+as `health.env`. A check in the root is a copy of the file here; a test of the lab holds the two equal.
