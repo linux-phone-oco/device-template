@@ -122,8 +122,19 @@ dir = "build/images"               # a link, out of git, to where the images are
 
 # Where the default lives on storage: written by the flow's write step only, and read back. The root is read-only under
 # a tmpfs overlay: nothing survives a restart.
+#> [[install.step]]                # how the slot the phone is not on is written: a slot partition is named only where a step writes it
+#> write = "rootfs"
+#> to = "system_{other}"
+#> via = "android-dd"
+#> [[install.step]]
+#> write = "boot"
+#> to = "boot_{other}"
+#> via = "fastboot"
+#> [[install.step]]
+#> activate = "{other}"
+#> via = "fastboot"
 #> [install.partition_root]
-#> partition = "system_{other}"    # the slot the phone is not on; a phone with one slot cannot say its place here yet
+#> partition = "system_{other}"    # the slot the phone is not on, written by the step above (a phone with no slots names a partlabel its [install.partition_write] writes rootfs to instead)
 #> path = "/mm"
 #> overlay_size_mib = 400
 #> command = "/sbin/init"
